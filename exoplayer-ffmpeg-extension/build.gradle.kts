@@ -30,6 +30,14 @@ val sourcesJar by tasks.registering(Jar::class) {
 }
 
 afterEvaluate {
+    publishing.repositories.maven {
+        name = "GitHubPackages"
+        url = uri("https://maven.pkg.github.com/hiifeng/jellyfin-androidx-media")
+        credentials {
+            username = findProperty("mavenUser") as String? ?: System.getenv("GITHUB_ACTOR")
+            password = findProperty("mavenPassword") as String? ?: System.getenv("GITHUB_TOKEN")
+        }
+    }
     // Specify release artifacts and apply POM
     publishing.publications.create<MavenPublication>("default") {
         // Repackage release artifacts of extension
