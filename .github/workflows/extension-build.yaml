@@ -37,3 +37,8 @@ jobs:
         run: ./build.sh
       - name: Build extension and publish library locally
         run: ./gradlew :exoplayer-ffmpeg-extension:publishToMavenLocal
+      - name: Upload AAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: exoplayer-ffmpeg-extension-av3a
+          path: ExoPlayer/extensions/ffmpeg/build/outputs/aar/*.aar
