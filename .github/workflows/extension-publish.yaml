@@ -1,48 +1,43 @@
-name: ExoPlayer FFmpeg Extension / Publish
+name: ExoPlayer FFmpeg Extension / Publish to GitHub Packages
 
 on:
-  push:
-    tags:
-      - v*
-    branches:
-      - master
+  workflow_dispatch:
 
 env:
   NDK_VER: 21.4.7075529
+  JELLYFIN_VERSION: 2.19.1+1-av3a
 
 jobs:
   publish:
     name: Publish
     runs-on: ubuntu-22.04
-    environment: release
-    if: ${{ contains(github.repository_owner, 'jellyfin') || startsWith(github.ref, 'refs/tags/v') }}
+    permissions:
+      contents: read
+      packages: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@c85c95e3d7251135ab7dc9ce3241c5835cc595a9 # v3.5.3
+        uses: actions/checkout@v4
         with:
           submodules: recursive
       - name: Setup Java
-        uses: actions/setup-java@cd89f46ac9d01407894225f350157564c9c7cee2 # v3.12.0
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 11
       - name: Setup Gradle
-        uses: gradle/gradle-build-action@a4cf152f482c7ca97ef56ead29bf08bcd953284c # v2.7.0
+        uses: gradle/gradle-build-action@v2
       - name: Cache NDK
-        uses: actions/cache@88522ab9f39a2ea568f7027eddc7d8d8bc9d59c8 # v3.3.1
+        uses: actions/cache@v4
         with:
           path: /usr/local/lib/android/sdk/ndk/${{ env.NDK_VER }}
           key: ${{ runner.os }}-${{ env.NDK_VER }}
       - name: Install correct NDK
-        run: sudo ${ANDROID_HOME}/tools/bin/sdkmanager --install "ndk;${NDK_VER}"
+        run: ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager --install "ndk;${NDK_VER}"
       - name: Build ffmpeg
         run: ./build.sh
-      - name: Set JELLYFIN_VERSION
-        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
-        run: echo "JELLYFIN_VERSION=$(echo ${GITHUB_REF#refs/tags/v} | tr / -)" >> $GITHUB_ENV
-      - name: Build extension and publish library
-        run: ./gradlew :exoplayer-ffmpeg-extension:publish closeAndReleaseSonatypeStagingRepository
+      - name: Publish to GitHub Packages
+        run: ./gradlew :exoplayer-ffmpeg-extension:publish
         env:
-          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-          OSSRH_USERNAME: ${{ secrets.OSSRH_USERNAME }}
-          OSSRH_PASSWORD: ${{ secrets.OSSRH_PASSWORD }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ORG_GRADLE_PROJECT_mavenUser: ${{ github.actor }}
+          ORG_GRADLE_PROJECT_mavenPassword: ${{ secrets.GITHUB_TOKEN }}
